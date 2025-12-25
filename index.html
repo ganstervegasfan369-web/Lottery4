@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Lottery Broadcast System</title>
+
+<style>
+:root{
+  --gold:#facc15;
+  --red:#dc2626;
+  --blue:#1e40af;
+  --dark:#020617;
+  --light:#f8fafc;
+}
+
+body{
+  margin:0;
+  background:#000;
+  font-family:Arial,Helvetica,sans-serif;
+  color:#fff;
+}
+
+/* ===== MAIN FRAME ===== */
+.app{
+  max-width:1100px;
+  margin:16px auto;
+  border:8px solid var(--gold);
+  background:#000;
+}
+
+/* ===== TOP ===== */
+.top{
+  background:linear-gradient(90deg,#7c2d12,var(--gold),#1e3a8a);
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+  padding:10px;
+}
+
+.sub{
+  background:#1e3a8a;
+  text-align:center;
+  font-size:18px;
+  padding:6px;
+}
+
+/* ===== RESULT ZONE ===== */
+.stage{
+  position:relative;
+  background:#e5e7eb;
+  padding:50px 100px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+/* RIBBONS INSIDE */
+.ribbon{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:64px;
+  background:var(--red);
+  writing-mode:vertical-rl;
+  text-align:center;
+  font-size:22px;
+  font-weight:bold;
+  padding:8px 0;
+}
+.ribbon.left{left:0}
+.ribbon.right{right:0}
+
+/* CURTAINS */
+.curtain{
+  position:absolute;
+  top:0;
+  width:70px;
+  height:100%;
+  background:#111;
+}
+.curtain.left{left:64px}
+.curtain.right{right:64px}
+
+/* RESULT WINDOW */
+.window{
+  background:#f9fafb;
+  border:6px solid #9ca3af;
+  padding:20px 28px;
+  display:flex;
+  gap:12px;
+}
+
+/* DIGITS */
+.digit{
+  width:74px;
+  height:96px;
+  background:#fff;
+  border:3px solid #000;
+  font-size:66px;
+  font-weight:bold;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:"Courier New",monospace;
+  color:#000;
+}
+
+/* ===== INFO BAR ===== */
+.info{
+  background:var(--gold);
+  color:#000;
+  font-weight:bold;
+  display:flex;
+  justify-content:space-between;
+  padding:10px 14px;
+}
+
+/* ===== ADMIN PANEL ===== */
+.admin{
+  background:linear-gradient(180deg,#020617,#020617);
+  border-top:4px solid var(--gold);
+  padding:14px;
+}
+
+.admin h3{
+  color:var(--gold);
+  margin:6px 0;
+}
+
+.admin input,
+.admin button{
+  padding:6px;
+  margin:4px;
+}
+
+.admin label{
+  font-size:13px;
+  color:#cbd5f5;
+}
+
+/* HISTORY */
+.history{
+  font-family:monospace;
+  max-height:180px;
+  overflow:auto;
+  padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="top" id="topText">AMERICAN ONLINE LOTTERY</div>
+  <div class="sub" id="subText">LION KING – DAILY DRAW</div>
+
+  <div class="stage">
+
+    <div class="ribbon left" id="leftText">LION KING</div>
+    <div class="ribbon right" id="rightText">LION KING</div>
+
+    <div class="curtain left"></div>
+    <div class="curtain right"></div>
+
+    <div class="window" id="display">
+      <div class="digit">0</div>
+      <div class="digit">0</div>
+      <div class="digit">0</div>
+      <div class="digit">0</div>
+      <div class="digit">0</div>
+    </div>
+
+  </div>
+
+  <div class="info">
+    <div>Draw Date: <span id="drawDate"></span></div>
+    <div>Draw Time: <span id="drawTime">7:37</span></div>
+    <div id="venue">OFFICIAL LIVE</div>
+  </div>
+
+  <!-- ===== ADMIN ===== -->
+  <div class="admin">
+
+    <h3>Admin Broadcast Controls</h3>
+
+    <label>Force Result</label>
+    <input id="force" maxlength="5">
+
+    <button onclick="spinStart()">SPIN</button>
+    <button onclick="spinRandom()">RANDOM</button>
+
+    <br>
+
+    <label>Spin Speed (ms)</label>
+    <input type="range" min="20" max="120" value="60" id="speed">
+
+    <label>Digit Stop Delay (ms)</label>
+    <input type="range" min="100" max="500" value="150" id="delay">
+
+    <h3>Live Text Control</h3>
+
+    <input placeholder="Top Title" oninput="topText.textContent=this.value">
+    <input placeholder="Sub Title" oninput="subText.textContent=this.value">
+    <input placeholder="Left Ribbon" oninput="leftText.textContent=this.value">
+    <input placeholder="Right Ribbon" oninput="rightText.textContent=this.value">
+    <input placeholder="Venue" oninput="venue.textContent=this.value">
+    <input placeholder="Draw Time" oninput="drawTime.textContent=this.value">
+
+  </div>
+
+  <div class="history" id="history"></div>
+
+</div>
+
+<script>
+const digits=[...document.querySelectorAll('.digit')];
+const history=document.getElementById('history');
+const speed=document.getElementById('speed');
+const delay=document.getElementById('delay');
+
+function random5(){
+  return Math.floor(Math.random()*100000).toString().padStart(5,'0');
+}
+
+function spin(final){
+  digits.forEach((d,i)=>{
+    d.textContent="0"; // reset visibility
+    let interval=setInterval(()=>{
+      d.textContent=Math.floor(Math.random()*10);
+    },speed.value);
+
+    setTimeout(()=>{
+      clearInterval(interval);
+      d.textContent=final[i];
+      if(i===digits.length-1){
+        const e=document.createElement('div');
+        e.textContent=final;
+        history.prepend(e);
+      }
+    },600 + i*delay.value);
+  });
+}
+
+function spinStart(){
+  const v=document.getElementById('force').value;
+  spin(/^\d{5}$/.test(v)?v:random5());
+}
+function spinRandom(){ spin(random5()); }
+
+document.getElementById('drawDate').textContent=
+  new Date().toLocaleDateString();
+</script>
+
+</body>
+  </html>
